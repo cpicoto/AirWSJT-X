@@ -44,6 +44,14 @@ class ReleaseSiteTests(unittest.TestCase):
         self.assertIn('if [[ ! "$version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]', deploy)
         self.assertIn("upload AirWSJT-X/index.html site/index.html", deploy)
         self.assertIn(
+            "upload AirWSJT-X/airwsjtx-screenshot-v022.png site/airwsjtx-screenshot-v022.png",
+            deploy,
+        )
+        self.assertIn(
+            "upload AirWSJT-X/airwsjtx-demo.mp4 site/airwsjtx-demo.mp4",
+            deploy,
+        )
+        self.assertIn(
             "upload airwsjtx/callsign-grid-db.json site/airwsjtx/callsign-grid-db.json",
             deploy,
         )
@@ -98,7 +106,7 @@ class ReleaseSiteTests(unittest.TestCase):
                 [arg.decode() for arg in block.split(b"\0") if arg]
                 for block in log.read_bytes().split(b"--overwrite\0") if block
             ]
-        self.assertEqual(len(uploads), 8)
+        self.assertEqual(len(uploads), 10)
         by_name = {args[args.index("--name") + 1]: args for args in uploads}
         for filename in ("callsign-grid-db.json", "callsign-grid-db-version.json"):
             with self.subTest(filename=filename):
@@ -109,6 +117,20 @@ class ReleaseSiteTests(unittest.TestCase):
                 self.assertIn("no-store", args[args.index("--content-cache-control") + 1])
         html = by_name["AirWSJT-X/index.html"]
         self.assertEqual(html[html.index("--content-type") + 1], "text/html; charset=utf-8")
+        for filename, content_type in (
+            ("airwsjtx-screenshot-v022.png", "image/png"),
+            ("airwsjtx-demo.mp4", "video/mp4"),
+        ):
+            with self.subTest(filename=filename):
+                args = by_name[f"AirWSJT-X/{filename}"]
+                self.assertEqual(args[args.index("--file") + 1], f"site/{filename}")
+                self.assertEqual(args[args.index("--content-type") + 1], content_type)
+
+    def test_media_urls_work_for_extensionless_and_directory_routes(self) -> None:
+        self.assertIn('src="/AirWSJT-X/airwsjtx-screenshot-v022.png"', self.site)
+        self.assertIn('src="/AirWSJT-X/airwsjtx-demo.mp4"', self.site)
+        self.assertNotIn('src="airwsjtx-screenshot-v022.png"', self.site)
+        self.assertNotIn('src="airwsjtx-demo.mp4"', self.site)
 
 
 if __name__ == "__main__":
